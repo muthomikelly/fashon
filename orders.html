@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Orders — GtecnoBoutique</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    /* ── Tracking timeline ── */
+    .tracking-box {
+      margin-top: 1.1rem;
+      background: #f8faff;
+      border: 1px solid #dbeafe;
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem 1rem;
+    }
+    .tracking-box h4 {
+      font-size: .82rem; font-weight: 700; color: #1e40af;
+      text-transform: uppercase; letter-spacing: .5px; margin-bottom: .9rem;
+    }
+    .tracking-steps {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      position: relative;
+      gap: 0;
+    }
+    .tracking-steps::before {
+      content: '';
+      position: absolute;
+      top: 15px; left: 15px; right: 15px;
+      height: 3px;
+      background: #e2e2e8;
+      z-index: 0;
+    }
+    .tracking-progress {
+      position: absolute;
+      top: 15px; left: 15px;
+      height: 3px;
+      background: #e94560;
+      z-index: 1;
+      transition: width .4s ease;
+    }
+    .tracking-step {
+      display: flex; flex-direction: column; align-items: center;
+      flex: 1; min-width: 0; position: relative; z-index: 2;
+      gap: .4rem;
+    }
+    .step-dot {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 3px solid #e2e2e8; background: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .9rem; transition: all .3s;
+      flex-shrink: 0;
+    }
+    .step-dot.done    { background: #e94560; border-color: #e94560; color: #fff; }
+    .step-dot.current { background: #fff; border-color: #e94560; box-shadow: 0 0 0 4px rgba(233,69,96,.18); }
+    .step-label {
+      font-size: .68rem; font-weight: 600; color: #9ca3af;
+      text-align: center; line-height: 1.3;
+      max-width: 70px;
+    }
+    .step-label.done    { color: #e94560; }
+    .step-label.current { color: #1a1a2e; font-weight: 700; }
+
+    .pickup-alert {
+      margin-top: .85rem;
+      background: #f0fdf4; border: 1.5px solid #86efac;
+      border-radius: 8px; padding: .75rem 1rem;
+      display: flex; align-items: flex-start; gap: .6rem;
+    }
+    .pickup-alert .pickup-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .pickup-alert strong { display: block; font-size: .9rem; color: #166534; }
+    .pickup-alert span   { font-size: .83rem; color: #374151; }
+
+    .tracking-note {
+      margin-top: .6rem; font-size: .82rem; color: #6b7280;
+      font-style: italic; padding-left: .25rem;
+    }
+
+    /* ── Order card upgrades ── */
+    .order-card { background: var(--surface); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1.1rem; border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+    .order-meta { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: .85rem; padding-bottom: .85rem; border-bottom: 1px solid var(--border); }
+    .order-id   { font-weight: 800; font-size: 1rem; }
+    .order-date, .order-amount { font-size: .85rem; color: var(--muted); }
+    .order-amount { font-weight: 700; color: var(--text); }
+    .order-shipping { font-size: .82rem; color: var(--muted); margin-bottom: .6rem; }
+    .order-items { list-style: none; }
+    .order-items li { padding: .35rem 0; font-size: .875rem; color: var(--muted); border-bottom: 1px dashed var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem; }
+    .order-items li:last-child { border-bottom: none; }
+    .order-item-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+    .order-remove-btn { background: #fee2e2; border: 1px solid #fecaca; border-radius: 6px; color: #991b1b; cursor: pointer; font-size: .72rem; font-weight: 700; padding: .2rem .45rem; transition: background .15s; }
+    .order-remove-btn:hover { background: #fecaca; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/index.html" class="brand"> GtecnoBoutique</a>
+    <div class="nav-right">
+      <a href="/index.html" class="btn-outline btn-sm" style="color:#fff;border-color:rgba(255,255,255,.3);">← Shop</a>
+      <span id="navGreeting" class="user-greeting hidden"></span>
+      <a id="navAdminLink" href="/admin/dashboard.html" class="btn-secondary btn-sm hidden">Admin</a>
+      <a id="navOrdersLink" href="/orders.html" class="btn-secondary btn-sm hidden">My Orders</a>
+      <button id="navLogoutBtn" class="btn-outline btn-sm hidden">Logout</button>
+      <a id="navLoginLink" href="/login.html" class="btn-primary btn-sm hidden">Login</a>
+    </div>
+  </nav>
+
+  <main class="container orders-page">
+    <div class="page-header">
+      <h1>📦 My Orders</h1>
+      <a href="/index.html" class="btn-primary btn-sm">Continue Shopping</a>
+    </div>
+    <div id="ordersError" class="alert alert-error hidden"></div>
+    <div id="ordersList"></div>
+    <div id="emptyState" class="empty-state hidden">
+      <div class="empty-state-icon">📦</div>
+      <h3>No orders yet</h3>
+      <p>You haven't placed any orders. Start shopping!</p>
+      <a href="/index.html" class="btn-primary" style="margin-top:1rem;">Browse Products</a>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span class="brand">GtecnoBoutique</span>
+      <span>© 2026 GtecnoBoutique. All rights reserved.</span>
+    </div>
+  </footer>
+
+  <script src="/js/nav.js"></script>
+  <script>
+    const STAGES = ['order_placed','confirmed','packed','shipped','at_pickup','delivered'];
+    const STAGE_ICONS = {
+      order_placed: '🛒', confirmed: '✅', packed: '📦',
+      shipped: '🚚', at_pickup: '📍', delivered: '🎉'
+    };
+    const STAGE_LABELS = {
+      order_placed: 'Order Placed', confirmed: 'Confirmed',
+      packed: 'Packed', shipped: 'On the Way',
+      at_pickup: 'At Pickup', delivered: 'Delivered'
+    };
+
+    const ordersList   = document.getElementById('ordersList');
+    const emptyState   = document.getElementById('emptyState');
+    const ordersError  = document.getElementById('ordersError');
+    let orders = [];
+
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c =>
+        ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function kesFormat(v) { return Math.ceil(Number(v || 0)).toLocaleString(); }
+    function showError(m) { ordersError.textContent = m; ordersError.classList.remove('hidden'); }
+    function hideError()  { ordersError.classList.add('hidden'); ordersError.textContent = ''; }
+
+    function buildTracking(order) {
+      const stage = order.delivery_stage || 'order_placed';
+      const idx   = STAGES.indexOf(stage);
+      const pct   = idx <= 0 ? 0 : Math.min(100, (idx / (STAGES.length - 1)) * 100);
+
+      const steps = STAGES.map((s, i) => {
+        const done    = i < idx;
+        const current = i === idx;
+        const cls     = done ? 'done' : current ? 'current' : '';
+        return `
+          <div class="tracking-step">
+            <div class="step-dot ${cls}">${done ? '✓' : STAGE_ICONS[s]}</div>
+            <span class="step-label ${cls}">${STAGE_LABELS[s]}</span>
+          </div>`;
+      }).join('');
+
+      const pickupAlert = (stage === 'at_pickup' && order.pickup_point) ? `
+        <div class="pickup-alert">
+          <span class="pickup-icon">📍</span>
+          <div>
+            <strong>Your order is ready for pickup!</strong>
+            <span>${esc(order.pickup_point)}</span>
+          </div>
+        </div>` : '';
+
+      const noteHtml = order.tracking_note
+        ? `<p class="tracking-note">💬 ${esc(order.tracking_note)}</p>` : '';
+
+      return `
+        <div class="tracking-box">
+          <h4>🚚 Delivery Tracking</h4>
+          <div class="tracking-steps">
+            <div class="tracking-progress" style="width:calc(${pct}% * (100% - 30px) / 100% + 0px)"></div>
+            ${steps}
+          </div>
+          ${pickupAlert}
+          ${noteHtml}
+        </div>`;
+    }
+
+    function renderOrders() {
+      ordersList.innerHTML = '';
+      emptyState.classList.toggle('hidden', orders.length > 0);
+      if (!orders.length) return;
+
+      orders.forEach(order => {
+        const isPending = order.status === 'pending';
+        const canEdit   = isPending && !order.mpesa_checkout_id;
+        const date = new Date(order.created_at * 1000).toLocaleDateString('en-KE', {
+          day: 'numeric', month: 'short', year: 'numeric',
+        });
+        const totalKES = order.total_kes
+          ? Math.ceil(order.total_kes) : Math.ceil(Number(order.total || 0));
+
+        const card = document.createElement('div');
+        card.className = 'order-card';
+        card.innerHTML = `
+          <div class="order-meta">
+            <span class="order-id">Order #${order.id}</span>
+            <span class="status-badge status-${esc(order.status)}">${esc(order.status)}</span>
+            <span class="order-amount">KES ${kesFormat(totalKES)}</span>
+            <span class="order-date">${date}</span>
+          </div>
+          ${order.shipping_address ? `<p class="order-shipping">📌 ${esc(order.shipping_address)}</p>` : ''}
+          <ul class="order-items">
+            ${(order.items || []).map(item => `
+              <li>
+                <span>
+                  ${esc(item.name)} × ${item.quantity}
+                  ${item.size  ? `<span class="order-size-tag">Size: ${esc(item.size)}</span>` : ''}
+                  ${item.color ? `<span class="order-color-tag">Color: ${esc(item.color)}</span>` : ''}
+                </span>
+                <span class="order-item-actions">
+                  <span>KES ${kesFormat(Number(item.unit_price) * Number(item.quantity))}</span>
+                  ${canEdit ? `<button type="button" class="order-remove-btn"
+                    data-order-id="${order.id}" data-item-id="${item.id}">Remove</button>` : ''}
+                </span>
+              </li>
+            `).join('')}
+          </ul>
+          ${buildTracking(order)}
+        `;
+        ordersList.appendChild(card);
+      });
+    }
+
+    async function loadOrders() {
+      hideError();
+      try {
+        const data = await fetch('/api/orders/my', { credentials: 'include' }).then(r => r.json());
+        orders = data.orders || [];
+        renderOrders();
+      } catch (err) {
+        showError('Could not load orders. Please refresh.');
+      }
+    }
+
+    async function removeOrderItem(btn) {
+      hideError();
+      const { orderId, itemId } = btn.dataset;
+      btn.disabled = true; btn.textContent = '…';
+      try {
+        const res  = await fetch(`/api/orders/${orderId}/items/${itemId}`, { method: 'DELETE', credentials: 'include' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not remove item.');
+        await loadOrders();
+      } catch (err) {
+        btn.disabled = false; btn.textContent = 'Remove';
+        showError(err.message);
+      }
+    }
+
+    ordersList.addEventListener('click', e => {
+      const btn = e.target.closest('.order-remove-btn');
+      if (btn) removeOrderItem(btn);
+    });
+
+    (async () => {
+      const res = await fetch('/api/auth/me', { credentials: 'include' });
+      if (!res.ok) return (location.href = '/login.html');
+      await loadOrders();
+    })();
+  </script>
+</body>
+</html>
